@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - ci/dfr-website-cicd
-      #add main here once full pipeline is working
+      # add main here once full pipeline is working
     paths:
       - "package.json"
       - "package-lock.json"
@@ -50,6 +50,6 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKHERHUB_USERNAME }}/dfr-website:${{ steps.meta.outputs.tag }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/dfr-website:${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=dfr-website
           cache-to: type=gha,mode=max,scope=dfr-website
