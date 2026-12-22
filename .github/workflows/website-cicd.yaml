@@ -76,7 +76,7 @@ jobs:
           REPO: ${{ secrets.DOCKERHUB_USERNAME }}/dfr-website
         run: |
           cd gitops-repo
-          TARGET="workloads/dfr-website/deployment.yaml"
+          TARGET="manifests/dfr-website/deployment.yaml"
           yq -i '.spec.template.spec.containers[0].image = strenv(REPO) + ":" + strenv(TAG)' "$TARGET"
 
           git config user.name "GitOps Bot"
