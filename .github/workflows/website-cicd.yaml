@@ -53,3 +53,41 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/dfr-website:${{ steps.meta.outputs.tag }}
           cache-from: type=gha,scope=dfr-website
           cache-to: type=gha,mode=max,scope=dfr-website
+
+  deploy-gitops:
+    needs: build-and-push
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install yq
+        uses: mikefarah/yq@v4
+
+      - name: Checkout k3s GitOps repo
+        uses: actions/checkout@v4
+        with:
+          repository: DallasFormulaRacing/k3s
+          token: ${{ secrets.GITOPS_REPO_PAT }}
+          ref: main
+          path: gitops-repo
+
+      - name: Update DFRWebsite ImageTag
+        env:
+          TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/dfr-website
+        run: |
+          cd gitops-repo
+          TARGET="workloads/dfr-website/deployment.yaml"
+          yq -i '.spec.template.spec.containers[0].image = strenv(REPO) + ":" + strenv(TAG)' "$TARGET"
+
+          git config user.name "GitOps Bot"
+          git config user.email "gitops-bot@users.noreply.github.com"
+
+          git add "$TARGET"
+          if git diff --staged --quiet; then
+            echo "No tag change to commit"
+            exit 0
+          fi
+
+          git commit -m "chore(dfr-website): update image to ${TAG}"
+          git pull --rebase origin main
+          git push origin main
